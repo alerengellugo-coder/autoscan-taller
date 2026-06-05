@@ -1,0 +1,125 @@
+services:
+  # ──────────────────────────────────────────────
+  # Web Service — Laravel Application
+  # ──────────────────────────────────────────────
+  - type: web
+    name: autoscan-app
+    runtime: php
+    plan: starter
+    buildCommand: composer install --no-dev --optimize-autoloader --no-interaction && npm ci && npm run build
+    # For Render free tier, use the built-in PHP server:
+    startCommand: "php -S 0.0.0.0:$PORT -t public"
+    # For paid plans with Octane, uncomment the line below and comment out the one above:
+    # startCommand: "php artisan octane:serve --host=0.0.0.0 --port=$PORT --server=swoole"
+    env: php
+    # Ensure the document root points to /public
+    documentRoot: /public
+
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: autoscan-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: autoscan-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: autoscan-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: autoscan-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: autoscan-db
+          property: password
+      - key: CACHE_DRIVER
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_LIFETIME
+        value: 120
+      - key: INERTIA_PAGES_PATH
+        value: resources/js/Pages
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: 587
+      - key: MAIL_ENCRYPTION
+        value: tls
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        value: noreply@autoscan.com
+      - key: MAIL_FROM_NAME
+        value: AutoScan
+
+  # ──────────────────────────────────────────────
+  # Background Worker — Queue Processing
+  # ──────────────────────────────────────────────
+  - type: worker
+    name: autoscan-queue
+    runtime: php
+    plan: starter
+    buildCommand: composer install --no-dev --optimize-autoloader --no-interaction
+    startCommand: "php artisan queue:work --sleep=3 --tries=3 --max-time=3600"
+    env: php
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: autoscan-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: autoscan-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: autoscan-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: autoscan-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: autoscan-db
+          property: password
+
+# ──────────────────────────────────────────────
+# PostgreSQL Database
+# ──────────────────────────────────────────────
+databases:
+  - name: autoscan-db
+    plan: starter
+    databaseName: autoscan
+    region: frankfurt
